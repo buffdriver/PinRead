@@ -1,0 +1,19 @@
+PinRead software: MIT License (LICENSE).
+
+Pinball Memory Maps — Tom Collins and contributors
+https://github.com/tomlogic/pinball-memory-maps
+Database: ODbL 1.0; individual contents: DbCL 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+https://opendatacommons.org/licenses/dbcl/1-0/
+PinRead includes selected map-derived address/label information and uses the
+optional external database. Third-party content remains under its own terms.
+
+Optional external Python parser:
+https://github.com/tomlogic/py-pinmame-nvmaps
+Copyright Tom Collins; LGPL-3.0-or-later. Not bundled as source or compiled
+parser in the release executable. Obtain it separately from its repository.
+
+Windows binary distribution:
+Python, PyInstaller bootloader and included runtime modules retain their
+respective licenses. Build-generated runtime license notices are included
+in the distribution when available; review them before public distribution.

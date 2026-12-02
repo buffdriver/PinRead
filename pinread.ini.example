@@ -1,0 +1,4 @@
+; Optional PinRead paths. Relative paths resolve beside this file.
+[paths]
+VP=../nvram
+upstream=../py-pinmame-nvmaps
