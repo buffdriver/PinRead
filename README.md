@@ -20,6 +20,14 @@ PinRead is a read-only utility for extracting high scores and achievement record
 - Windows console executable deployment.
 - Initial end-to-end SPIKE-1 score extraction and score-card generation in VPin-Studio, demonstrated with Ghostbusters.
 
+### VPin-Studio integration
+
+PinRead's NVRAM research has contributed to native Java score extraction in Syd711's [java-pinmame-nvmaps](https://github.com/syd711/java-pinmame-nvmaps) library, including Stern SPIKE-1 decoding and additional game-specific memory maps.
+
+The initial integration was completed on December 3, 2026, and subsequent VPin-Studio prerelease testing has confirmed successful score extraction.
+
+PinRead continues to serve as an independent Python reference implementation and research platform for further NVRAM decoding, validation and contributions to the virtual pinball community.
+
 ## Development
 
 PinRead is a human-directed, AI-assisted development project. The maintainer provides project direction, requirements, experimental data and Windows cabinet testing. OpenAI ChatGPT has contributed substantially to research, implementation, testing and documentation.
