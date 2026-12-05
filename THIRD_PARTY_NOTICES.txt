@@ -5,8 +5,14 @@ https://github.com/tomlogic/pinball-memory-maps
 Database: ODbL 1.0; individual contents: DbCL 1.0.
 https://opendatacommons.org/licenses/odbl/1-0/
 https://opendatacommons.org/licenses/dbcl/1-0/
+This program makes use of content from the Pinball Memory Maps project.
 PinRead includes selected map-derived address/label information and uses the
-optional external database. Third-party content remains under its own terms.
+optional external database. Such data remains under its applicable upstream
+terms and is not relicensed under the PinRead software MIT license.
+For configured builds, the combined SUPPORTED_ROMS.txt inventory is made
+available under ODbL 1.0; individual upstream contents retain DbCL 1.0.
+ROM_INVENTORY_NOTICE.txt identifies the exact source revision and generation
+method. NATIVE_ROMS.txt lists the built-in definitions separately.
 
 Optional external Python parser:
 https://github.com/tomlogic/py-pinmame-nvmaps
@@ -15,5 +21,8 @@ parser in the release executable. Obtain it separately from its repository.
 
 Windows binary distribution:
 Python, PyInstaller bootloader and included runtime modules retain their
-respective licenses. Build-generated runtime license notices are included
-in the distribution when available; review them before public distribution.
+respective licenses. The build collects installed runtime license documents and version-matched
+OpenSSL notices for any detected OpenSSL DLLs. Review all packaged components
+before public redistribution. OpenSSL 3.5.9 is licensed under Apache 2.0;
+its license and copyright attribution are maintained under
+third_party/openssl/3.5.9/ and copied into runtime_licenses/ when bundled.

@@ -36,7 +36,7 @@ Validation uses synthetic regression tests, independent NVRAM samples and game-d
 
 ## Acknowledgments
 
-PinRead acknowledges Tom Collins and contributors to the [Pinball Memory Maps project](https://github.com/tomlogic/pinball-memory-maps), and the wider virtual pinball development community.
+This program makes use of content from the [Pinball Memory Maps project](https://github.com/tomlogic/pinball-memory-maps). PinRead acknowledges Tom Collins, the map contributors, and the wider virtual pinball development community.
 
 Special thanks to Discord community members **Gorgatron** for providing independent NVRAM samples for validation, and **Syd711**, the developer of VPin-Studio, for his assistance and discussions on integration.
 

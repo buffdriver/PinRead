@@ -1,0 +1,14 @@
+OpenSSL 3.5.9 — upstream copyright attribution
+
+Copyright (c) 1998-2026 The OpenSSL Project Authors
+Copyright (c) 1995-1998 Eric A. Young, Tim J. Hudson
+
+Licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+Source: https://github.com/openssl/openssl/tree/openssl-3.5.9
+Copyright statement: https://github.com/openssl/openssl/blob/openssl-3.5.9/README.md
+Author list: https://github.com/openssl/openssl/blob/openssl-3.5.9/AUTHORS.md
+License: https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt
+License Git blob: 49cc83d2ee29d13453188217f0e4edd70c7f842f
+
+The OpenSSL library is a third-party component, not PinRead software.

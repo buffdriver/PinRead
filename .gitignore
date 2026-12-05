@@ -32,3 +32,18 @@ afm_pinread.txt
 /pinread.ini
 /pinemhi.ini
 /pinemhi_replays.ini
+
+# Private PinRead research and continuity records
+PinRead_MASTER_CONTINUITY*.md
+PinRead_private_development_baseline*.md
+PinRead_SPIKE1_revalidation*.md
+PinRead_Whoa_Nellie_clean_validation*.md
+pinread_research*/
+nvram_*/
+dmd_captures*/
+dmd_reviews*/
+pinread_full_audit*
+gorgatron_validation*
+upstream_capabilities.json
+pinread_pinemhi_catalog_gap.csv
+.env.*

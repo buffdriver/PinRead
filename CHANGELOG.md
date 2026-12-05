@@ -1,13 +1,16 @@
 # Changelog
 
-## 0.6.3 — Initial private release
+## 0.6.3 — Initial public source release
 
-- Native SPIKE-1, selected SAM and legacy score decoding.
+- Native Stern SPIKE-1, selected Stern SAM and legacy score decoding.
 - Checksum-aware selection of observed SPIKE save generations and supported SAM layouts.
 - Game-specific rankings, achievements and text formatting; JSON output.
 - Optional external Pinball Memory Maps integration.
-- Read-only INI configuration and Windows console executable packaging.
-- Generated release ROM inventories and integrity hashes.
-- Experimental Ghostbusters score extraction and score-card generation in VPin-Studio demonstrated prior to release.
+- Read-only INI configuration and Windows console executable packaging support.
+- Generated ROM inventories and integrity hashes.
+- PinRead research incorporated into Syd711's native Java NVRAM parsing library on December 3, 2026.
+- Successful VPin-Studio prerelease validation, including five SPIKE-1 ROMs.
 
-The private release is subject to final Windows acceptance. See DEVELOPMENT.md for known limitations.
+PinRead remains an independent reference implementation and research platform. Supported ROM definitions do not imply exhaustive validation of all game revisions, score categories or NVRAM states.
+
+The original private v0.6.3 tag is retained as an immutable reference. Subsequent documentation and distribution-notice improvements do not change its decoder code. See DEVELOPMENT.md for current validation and release status.

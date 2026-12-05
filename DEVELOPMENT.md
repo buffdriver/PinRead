@@ -1,6 +1,6 @@
 # Development baseline
 
-Initial private release target: 0.6.3. Release preparation is underway; Windows build and acceptance must be completed before tagging.
+Reference decoder version: 0.6.3. The original private release is tagged at commit `82d39cdcaa5ba79c9fc2fe2d1a973cdb611e292b`. Public distribution preparation includes documentation and packaging-notice improvements; a fresh Windows build and package review are required before publishing a revised binary.
 
 ## Verified capabilities and limits
 
@@ -15,20 +15,20 @@ Initial private release target: 0.6.3. Release preparation is underway; Windows 
 
 ## Integration evidence
 
-On December 2, 2026, the maintainer built a Windows executable and successfully demonstrated Ghostbusters score extraction and graphical score-card generation in VPin-Studio. This was an experimental substitution using the host's existing external reader interface, not a supported production installation. Startup resource synchronization and cached support inventory complicate substitution. Game of Thrones remains blocked in Studio by the existing VPReg scoring path according to the maintainer. A user-selectable scoring source and/or separate reader backend are potential collaboration topics.
+On December 2, 2026, the maintainer demonstrated Ghostbusters score extraction and graphical score-card generation in VPin-Studio using experimental external-reader substitution. On December 3, PinRead's research was incorporated into Syd711's native Java [java-pinmame-nvmaps](https://github.com/syd711/java-pinmame-nvmaps) library (commit `72b4c63ed3c717656203c1f47cc3b69ca0efd64f`). Subsequent VPin-Studio prerelease testing succeeded for five SPIKE-1 ROMs. Clean Whoa Nellie factory and played samples confirmed the existing record layout and save-generation selection; the maintainer confirmed the Studio results. These findings do not constitute exhaustive validation or a claim that the integration has shipped in a stable Studio release. Manual external-reader substitution is no longer the recommended integration path.
 
 ## Validation and release preparation
 
 The new SAM decoder was checked on 34 snapshots (450 checksum-valid records, not 450 independently display-confirmed values). The 34-ROM capture batch produced 33 usable captures. Before/after evidence confirmed that Spider-Man can relocate its score table and change stored scores during emulation. Private evidence and prior research history are retained outside this release tree.
 
-The release suite retains synthetic decoder, format and CLI tests. Historical comparison tools and private sample-specific tests are preserved in the maintainer's historical archive, not distributed. The new build script runs synthetic tests, packages a Windows console executable, checks its native and optional upstream inventory, exercises a synthetic SPIKE save, and, for a configured upstream build, verifies decoding against a local upstream smoke sample. No sample data is included in the distribution. Final packaged and Windows tests are pending.
+The release suite retains synthetic decoder, format and CLI tests. Historical comparison tools and private sample-specific tests are preserved in the maintainer's historical archive, not distributed. The new build script runs synthetic tests, packages a Windows console executable, checks its native and optional upstream inventory, exercises a synthetic SPIKE save, and, for a configured upstream build, verifies decoding against a local upstream smoke sample. No sample data is included in the distribution. The original private Windows package records successful synthetic, frozen-inventory and source/frozen smoke checks. The revised distribution build has not yet completed Windows acceptance.
 
 ## Open work
 
 - More SPIKE and SAM championship labels, integrity checks and alternative layouts.
 - Generic upstream counters and repeat handling, with verified semantics; reset adjustment and validation integration.
 - Further capture review, Star Light segment-display research and zero-only Bushido validation.
-- Collaborative contributions to mapping projects where licensing permits; no commitment to a particular host integration architecture.
-- Supported deployment in VPin-Studio; preserve ordinary score sources and unrelated competition features.
+- Collaborative contributions to mapping projects where licensing permits; preserve the Python reference implementation alongside native Java integration.
+- Continue VPin-Studio integration validation across supported ROMs; preserve ordinary score sources and unrelated competition features.
 
 See RESEARCH.md for methodology. Keep private research evidence outside Git.

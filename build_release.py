@@ -1,4 +1,4 @@
-"""Build and verify a private Windows x64 release from a committed source tree."""
+"""Build and verify a Windows x64 release from a committed source tree."""
 import argparse
 import hashlib
 import importlib.metadata
@@ -14,6 +14,7 @@ import tempfile
 import zipfile
 
 import pinread
+from release_notices import collect_openssl_notices, inventory_notice
 
 ROOT = Path(__file__).resolve().parent
 DOCS = ('README.md', 'USAGE.md', 'CHANGELOG.md', 'LICENSE',
@@ -138,12 +139,17 @@ def main():
         output_file(stage/'SUPPORTED_ROMS.txt', configured)
         for filename in DOCS:
             shutil.copy2(ROOT/filename, stage/filename)
-        collect_licenses(stage/'runtime_licenses')
+        licenses = stage/'runtime_licenses'
+        collect_licenses(licenses)
+        from PyInstaller.archive.readers import CArchiveReader
+        openssl_components = collect_openssl_notices(CArchiveReader(str(exe)), licenses)
+        output_file(stage/'ROM_INVENTORY_NOTICE.txt', inventory_notice(upstream_info, commit))
         info = dict(version=pinread.VERSION, source_commit=commit, python=sys.version.split()[0],
                     pyinstaller=importlib.metadata.version('pyinstaller'),
                     windows_curses=importlib.metadata.version('windows-curses'),
                     native_rom_count=len(native), configured_rom_count=len(configured), upstream=upstream_info,
-                    checks=['synthetic unit tests','frozen version','frozen inventory','source/frozen SPIKE parity'] +
+                    openssl_components=openssl_components, inventory_notice='ROM_INVENTORY_NOTICE.txt',
+                    checks=['synthetic unit tests','frozen version','frozen inventory','source/frozen SPIKE parity', 'version-matched OpenSSL notices', 'inventory provenance'] +
                            (['source/frozen upstream smoke parity'] if upstream_info else []))
         (stage/'BUILD_INFO.json').write_text(json.dumps(info, indent=2)+'\n', encoding='utf-8')
         output_file(stage/'SHA256SUMS.txt', [f'{sha(f)}  {f.relative_to(stage).as_posix()}' for f in sorted(stage.rglob('*')) if f.is_file()])
