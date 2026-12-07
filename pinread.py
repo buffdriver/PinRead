@@ -20,7 +20,7 @@ VERSION = '0.6.3'
 RANKS = ['Grand Champion', 'First Place', 'Second Place', 'Third Place', 'Fourth Place']
 ROOT = application_path(__file__).parent
 AFM_ROMS = {'afm_113','afm_113b','afm_113b_me','afm_113b_vanilla'}
-SPIKE_ROMS = {'gbust_117','gbust_117h','got_137','got_137h','kiss15_141','kiss15_141h','pabst_101','wnbjm_155'}
+SPIKE_ROMS = {'gbust_117','gbust_117h','got_137','got_137h','kiss15_141','kiss15_141h','pabst_101','wnbjm_155','primus_103','wwe_135'}
 
 # Observed ROM-specific raw offsets (not guesses or reference score constants).
 # Offset is the start of the GC record; width is the score byte count.
@@ -202,9 +202,91 @@ def identify_spike_championships(rows, rom, source, stride, count):
     return modes
 
 
+# WrestleMania Pro 1.35 uses versioned save files, not LKRAM/NFI2/NMEM.
+WWE_SAVE_PREFIX = '/data/wwe-g1-1.35.0.r.'
+WWE_SAVE_SIZE = 12044
+WWE_SCORE_OFFSETS = (0x0d24, 0x0d04, 0x0ce4, 0x0cc4, 0x0ca4, 0x0c84)
+
+
+def wwe_score_block(blob, base):
+    if len(blob) != WWE_SAVE_SIZE:
+        raise DecodeError('Unexpected WrestleMania save size')
+    if (sum(blob[:-4]) + u(blob, len(blob)-4)) & 0xffffffff != 0xffffffff:
+        raise DecodeError('WrestleMania file checksum mismatch')
+    rows = []
+    for slot, off in enumerate(WWE_SCORE_OFFSETS, 1):
+        record = blob[off:off+32]
+        if not any(record):
+            continue
+        if (sum(record[:28]) + u(record, 28, 2)) & 0xffff != 0xffff:
+            raise DecodeError(f'Score checksum mismatch at slot {slot}')
+        name = record[:24].split(b'\0', 1)[0]
+        if not name or any(c < 32 or c > 126 for c in name):
+            raise DecodeError(f'Invalid initials at slot {slot}')
+        score = u(record, 24)
+        row = dict(slot=slot, label=RANKS[slot-1] if slot <= 5 else 'Combo Champion',
+                   initials=name.decode('ascii'), score=score, offset=base+off,
+                   record_checksum='valid')
+        if slot == 6:
+            row.update(championship=True, unit='combos',
+                       formatted=f"{score:,} {'COMBO' if score == 1 else 'COMBOS'}")
+        rows.append(row)
+    return rows
+
+
+def read_wwe_spike(files, copy=None):
+    """Exact-ROM path; choose the highest numbered checksummed revision."""
+    if any(re.fullmatch(r'/data/nv/[^/]+/LKRAM/[0-9]{8}', name) for name in files):
+        raise DecodeError('Conflicting LKRAM and WrestleMania save layouts')
+    entries = {}
+    for name, (base, blob) in files.items():
+        if not name.startswith(WWE_SAVE_PREFIX):
+            continue
+        revision = name[len(WWE_SAVE_PREFIX):]
+        if not re.fullmatch(r'[0-9]{1,8}', revision):
+            raise DecodeError('Unsupported WrestleMania revision name')
+        generation = int(revision)
+        if generation in entries:
+            raise DecodeError('Duplicate numeric WrestleMania revision')
+        entries[generation] = (name, base, blob)
+    if copy is not None:
+        if not re.fullmatch(r'[0-9]{1,8}', copy):
+            raise DecodeError('Invalid WrestleMania revision selection')
+        entries = {g: entry for g, entry in entries.items() if g == int(copy)}
+    candidates, history, rejected = [], [], []
+    for generation, (name, base, blob) in sorted(entries.items()):
+        try:
+            rows = wwe_score_block(blob, base)
+            candidates.append((generation, name, rows))
+            history.append(dict(source=name, generation=generation, status='valid', rows=rows))
+        except DecodeError as exc:
+            rejected.append(f'{name}: {exc}')
+            history.append(dict(source=name, generation=generation, status='invalid', error=str(exc)))
+    if not candidates:
+        raise DecodeError('No valid WrestleMania score revision. ' + '; '.join(rejected))
+    generation, name, rows = candidates[-1]
+    modes = [row for row in rows if row.get('championship')]
+    warnings = ['WrestleMania gameplay validation pending; revision order inferred from observed saves.']
+    if copy is not None:
+        warnings.append('Explicit copy selection; scores may be historical.')
+    elif any(h['generation'] > generation for h in history):
+        warnings.append('WARNING: newer revision invalid; selected older valid copy. Scores may be stale.')
+    if not rows:
+        warnings.append('Selected revision has no populated score records; older scores not substituted.')
+    warnings.extend(rejected)
+    return dict(backend='spike1', status='ok', source=name, generation=generation,
+                save_layout='wwe-versioned', selection='explicit' if copy is not None else 'highest-valid-generation',
+                record_size=32, record_count=6, valid_copies=[c[1] for c in candidates],
+                copy_history=history, warnings=warnings, rows=rows,
+                **({'modes': modes} if modes else {}))
+
+
 def read_spike(data, copy=None, rom=None):
-    """Select the highest numbered valid LKRAM generation (observed save order)."""
-    files=spike_files(data); candidates=[]; rejected=[]; history=[]
+    """Select the highest numbered valid SPIKE save (observed save order)."""
+    files=spike_files(data)
+    if rom == 'wwe_135':
+        return read_wwe_spike(files, copy)
+    candidates=[]; rejected=[]; history=[]
     entries=[(name,base,blob) for name,(base,blob) in files.items()
              if re.fullmatch(r'/data/nv/[^/]+/LKRAM/[0-9]{8}',name)]
     if len({name.rsplit('/',1)[0] for name,_,_ in entries})>1:
@@ -558,7 +640,7 @@ def main(argv=None):
     p.add_argument('--nvram-dir',type=Path,help='Directory for bare ROM/file names (or PINREAD_NVRAM_DIR or shared nvram folder)')
     p.add_argument('--upstream',type=Path,help='Upstream checkout (or PINREAD_UPSTREAM_DIR or shared sibling folder)')
     p.add_argument('--config',type=Path,help='Read path settings from this INI file; default is beside the application')
-    p.add_argument('--copy',help='SPIKE LKRAM copy, e.g. 00000001')
+    p.add_argument('--copy',help='SPIKE save copy, e.g. 00000001 (LKRAM) or 3 (WrestleMania)')
     p.add_argument('--all',action='store_true',help='Diagnostic: include unidentified SPIKE records, not ranked')
     p.add_argument('--json',action='store_true',help='Structured JSON output; add --all for unmapped records')
     p.add_argument('--history',action='store_true',help='Show SPIKE save generations and identified scores')
@@ -614,7 +696,7 @@ def main(argv=None):
         else:
             out=render(r,a.all)
             if a.history and r.get('copy_history'):
-                lines=['LKRAM SAVE HISTORY']
+                lines=['WRESTLEMANIA SAVE HISTORY' if r.get('save_layout')=='wwe-versioned' else 'LKRAM SAVE HISTORY']
                 for h in r['copy_history']:
                     lines.append(f"{h['generation']:08d} {h['status']}"+(' (selected)' if h['source']==r['source'] else ''))
                     if h['status']=='invalid': lines.append('  '+h['error'])

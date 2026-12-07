@@ -32,3 +32,9 @@ The release suite retains synthetic decoder, format and CLI tests. Historical co
 - Continue VPin-Studio integration validation across supported ROMs; preserve ordinary score sources and unrelated competition features.
 
 See RESEARCH.md for methodology. Keep private research evidence outside Git.
+
+### Additional SPIKE-1 layouts (December 7, 2026)
+
+Primus `primus_103`: namespace `primus`, LKRAM NFI2 length 3820, NMEM at 0x0d94, stride 32, count 6; all five ranks matched the factory DMD. No additional populated championship record was identified. Existing LKRAM generation and integrity logic is unchanged.
+
+WrestleMania Pro `wwe_135`: exact embedded prefix `/data/wwe-g1-1.35.0.r.` and 12044-byte file length. The observed revisions 2 and 3 use a 32-bit little-endian complement of the sum of preceding bytes as the final four-byte checksum. Logical slots 1–6 correspond to embedded offsets 0x0d24, 0x0d04, 0x0ce4, 0x0cc4, 0x0ca4, 0x0c84 (ranked GC through fourth place and Combo Champion). Each record has 24-byte printable ASCII name, LE uint32 value and the existing 16-bit complement checksum; remaining two bytes observed zero. Factory ranked values match the DMD; the controlled operator reset confirms the sixth record is Combo Champion and that a newer revision may hold lower scores. The capture retained revision 3 and removed revision 2. Select highest numeric valid revision with explicit historical-copy option and stale-score warning on fallback. Revision numbers are bounded to eight digits, duplicate numeric revisions and mixed LKRAM/WrestleMania saves rejected. Wraparound and live gameplay remain unverified; corruption fallback is synthetic evidence. The maintainer reports LE is not operational in PinMAME; no LE decoder is enabled. Operator adjustment decoding/writing is outside scope. No private snapshots in Git.
