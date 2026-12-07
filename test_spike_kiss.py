@@ -15,7 +15,7 @@ def fixture(namespace, values=(2, 1234567, 2345678, 3456789), stride=40,
             count=10, padding=0, bad_latest=False):
     def blob(vals, corrupt=False):
         records = bytearray(stride * count)
-        for slot in range(1, min(count, 10)):
+        for slot in range(1, min(count, 6 + len(vals))):
             if slot >= 6 and vals[slot - 6] is None:
                 continue
             score = 999999 - slot if slot <= 5 else vals[slot - 6]

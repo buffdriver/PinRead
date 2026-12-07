@@ -143,20 +143,40 @@ KISS_CHAMPIONSHIPS = {
 }
 
 
+GHOSTBUSTERS_NAMESPACES = {'gbust_117': 'ghostbusters_pro', 'gbust_117h': 'ghostbusters_le'}
+GHOSTBUSTERS_CHAMPIONSHIPS = {
+    6: ('Gozer Champion', 'points'),
+    7: ('Terror Dog Champion', 'points'),
+    8: ('Super Jackpot Champion', 'points'),
+    9: ('Loopin Supers Champion', 'loops'),
+    10: ('Storage Facility Champion', 'points'),
+    11: ('Mass Hysteria Champion', 'points'),
+    12: ('Midnight Madness Champion', 'points'),
+    13: ('Are You a God? Champion', 'points'),
+    14: ('God Mode Champion', 'points'),
+}
+
+
 def identify_spike_championships(rows, rom, source, stride, count):
     """Annotate only corroborated exact-ROM championship records."""
-    namespace = KISS_NAMESPACES.get(rom)
-    if (namespace is None or not source.startswith(f'/data/nv/{namespace}/LKRAM/')
-            or (stride, count) != (40, 10)):
+    if rom in KISS_NAMESPACES:
+        namespace, expected_count, mapping = KISS_NAMESPACES[rom], 10, KISS_CHAMPIONSHIPS
+    elif rom in GHOSTBUSTERS_NAMESPACES:
+        namespace, expected_count, mapping = GHOSTBUSTERS_NAMESPACES[rom], 15, GHOSTBUSTERS_CHAMPIONSHIPS
+    else:
+        return []
+    if (not source.startswith(f'/data/nv/{namespace}/LKRAM/')
+            or (stride, count) != (40, expected_count)):
         return []
     modes = []
     for row in rows:
-        if row['slot'] not in KISS_CHAMPIONSHIPS:
+        if row['slot'] not in mapping:
             continue
-        label, unit = KISS_CHAMPIONSHIPS[row['slot']]
+        label, unit = mapping[row['slot']]
         row.update(label=label, unit=unit, championship=True)
-        if unit == 'combos':
-            row['formatted'] = f"{row['score']:,} {'COMBO' if row['score'] == 1 else 'COMBOS'}"
+        if unit in ('combos', 'loops'):
+            suffix = unit[:-1] if row['score'] == 1 else unit
+            row['formatted'] = f"{row['score']:,} {suffix.upper()}"
         modes.append(row)
     return modes
 

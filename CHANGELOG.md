@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Decode and display four KISS SPIKE-1 championships (City Combo, Heaven's on Fire, KISS Army and Rock City) for `kiss15_141h` and `kiss15_141`. Both editions are corroborated by attract-mode displays; Pro validation used factory-value records.
+- Decode nine Ghostbusters SPIKE-1 championships for `gbust_117` and `gbust_117h`, including quantity-based Loopin Supers. Both editions' display captures and a controlled LE score-reset experiment support the mapping.
 - Preserve raw values and checksums, format combo counts separately from points, and expose identified championships in JSON and save history. Unknown records remain diagnostic-only.
 
 ## 0.6.3 — Initial public source release
