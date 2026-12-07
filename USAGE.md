@@ -68,3 +68,7 @@ Default input folders are the sibling nvram and py-pinmame-nvmaps directories. U
 ### Primus and WrestleMania Pro (development)
 
 `primus_103` uses the existing LKRAM decoder and has five ranked scores. `wwe_135` uses an alternate versioned save format inside the SPIKE filesystem. It reports five ranked scores and Combo Champion with singular/plural combo units. The exact ROM must be known (use `--rom wwe_135` for renamed snapshots). `--copy 3` selects revision 3 explicitly; `--history` shows validated revisions and rejected copies. The highest valid numeric revision is selected by default; invalid newer saves produce a stale-score warning. JSON slots 1–6 are logical rank/championship order; absolute offsets identify the reverse physical record order. `save_layout` is `wwe-versioned`. The operator-reset sample and factory DMD were verified; played-game validation and revision wraparound remain unverified. WrestleMania LE is not supported. No NVRAM is written.
+
+### Transformers The Pin (development, provisional)
+
+`tfcp_1018` reports five ranked scores from the ELG bridge EEPROM. For renamed files use `--rom tfcp_1018`. JSON has `save_layout: elg-bridge-eeprom`, `selection: single-eeprom` and `record_checksum: unverified` on each row. No revision history is available; `--copy` is rejected. A warning on stderr identifies the unverified integrity mechanism and factory-only display validation. No other ELG ROMs are enabled.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Extract the dependency-free, MIT-licensed SPIKE-1 decoder to `spike_decoder.py`, retaining the existing PinRead API and CLI. Add provisional Transformers The Pin (`tfcp_1018`) five-rank ELG bridge EEPROM support, with explicit unverified-checksum diagnostics and synthetic regression tests. No other ELG ROMs enabled.
+
 - Add Primus (`primus_103`) ranked scores through the existing LKRAM decoder, and WrestleMania Pro (`wwe_135`) ranked scores and Combo Champion through an exact-version alternative save decoder. Validate both the additive file checksum and individual record checksums; select the highest numbered valid revision, warn on fallback, and support history and explicit copy selection. WrestleMania factory display and controlled operator reset validation completed; live gameplay validation pending.
 
 - Decode and display four KISS SPIKE-1 championships (City Combo, Heaven's on Fire, KISS Army and Rock City) for `kiss15_141h` and `kiss15_141`. Both editions are corroborated by attract-mode displays; Pro validation used factory-value records.
