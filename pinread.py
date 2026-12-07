@@ -157,12 +157,33 @@ GHOSTBUSTERS_CHAMPIONSHIPS = {
 }
 
 
+GOT_NAMESPACES = {'got_137': 'GOT', 'got_137h': 'GOT_LE'}
+GOT_CHAMPIONSHIPS = {
+    6: ('Targaryen Champion', 'points'),
+    7: ('Stark Champion', 'points'),
+    8: ('Baratheon Champion', 'points'),
+    9: ('Greyjoy Champion', 'points'),
+    10: ('Lannister Champion', 'points'),
+    11: ('Martell Champion', 'points'),
+    12: ('Tyrell Champion', 'points'),
+    13: ('Winter Is Coming Champion', 'points'),
+    14: ('Winter Has Come Champion', 'points'),
+    15: ('Hand of the King Champion', 'points'),
+    16: ('Iron Throne Champion', 'points'),
+    17: ('Midnight Madness Champion', 'points'),
+}
+# Midnight Madness is not displayed in the observed attract cycle; append it.
+GOT_DISPLAY_SLOTS = (6, 7, 8, 10, 9, 12, 11, 13, 14, 15, 16, 17)
+
+
 def identify_spike_championships(rows, rom, source, stride, count):
     """Annotate only corroborated exact-ROM championship records."""
     if rom in KISS_NAMESPACES:
         namespace, expected_count, mapping = KISS_NAMESPACES[rom], 10, KISS_CHAMPIONSHIPS
     elif rom in GHOSTBUSTERS_NAMESPACES:
         namespace, expected_count, mapping = GHOSTBUSTERS_NAMESPACES[rom], 15, GHOSTBUSTERS_CHAMPIONSHIPS
+    elif rom in GOT_NAMESPACES:
+        namespace, expected_count, mapping = GOT_NAMESPACES[rom], 18, GOT_CHAMPIONSHIPS
     else:
         return []
     if (not source.startswith(f'/data/nv/{namespace}/LKRAM/')
@@ -427,6 +448,15 @@ def score_line(row):
 def visible_rows(r):
     return [row for row in r['rows'] if r['backend']!='spike1' or 1<=row['slot']<=5]
 
+def spike_text_order(rows, source):
+    """Return display order without mutating physical record order."""
+    if not any(source.startswith(f'/data/nv/{namespace}/LKRAM/')
+               for namespace in GOT_NAMESPACES.values()):
+        return rows
+    positions = {slot: index + 6 for index, slot in enumerate(GOT_DISPLAY_SLOTS)}
+    return sorted(rows, key=lambda row: positions.get(row['slot'], row['slot'])
+                  if row.get('championship') else row['slot'])
+
 def render(r,all_records=False):
     if r['backend']=='native-scorecard': return render_card(r)
     if r['backend']=='sam-verified-card' and r.get('rom')=='tf_180': return render_transformers(r)
@@ -436,6 +466,7 @@ def render(r,all_records=False):
     ranked=[x for x in rows if x['slot']>1]
     if ranked: sections.append('HIGHEST SCORES\n'+'\n'.join(f"{x['slot']-1}) {score_line(x)}" for x in ranked))
     items=r.get('modes',[])+r.get('extra',[])
+    if r['backend']=='spike1': items=spike_text_order(items,r['source'])
     last_group=None
     for item in items:
         group=item.get('group') if r['backend']=='sam-verified-card' else None
@@ -588,7 +619,7 @@ def main(argv=None):
                     lines.append(f"{h['generation']:08d} {h['status']}"+(' (selected)' if h['source']==r['source'] else ''))
                     if h['status']=='invalid': lines.append('  '+h['error'])
                     else:
-                        for row in h['rows']:
+                        for row in spike_text_order(h['rows'],h['source']):
                             if a.all or 1<=row['slot']<=5 or row.get('championship'): lines.append(f"  {row['label']}: {score_line(row)}")
                 out+='\n\n'+'\n'.join(lines)
             outputs.append((path.name+'\n' if batch else '')+out)

@@ -4,6 +4,7 @@
 
 - Decode and display four KISS SPIKE-1 championships (City Combo, Heaven's on Fire, KISS Army and Rock City) for `kiss15_141h` and `kiss15_141`. Both editions are corroborated by attract-mode displays; Pro validation used factory-value records.
 - Decode nine Ghostbusters SPIKE-1 championships for `gbust_117` and `gbust_117h`, including quantity-based Loopin Supers. Both editions' display captures and a controlled LE score-reset experiment support the mapping.
+- Decode twelve Game of Thrones championships for `got_137` and `got_137h`; use observed DMD presentation order in text and text history, with Midnight Madness appended. Preserve physical slot order in JSON.
 - Preserve raw values and checksums, format combo counts separately from points, and expose identified championships in JSON and save history. Unknown records remain diagnostic-only.
 
 ## 0.6.3 — Initial public source release
