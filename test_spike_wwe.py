@@ -99,7 +99,7 @@ class WrestleManiaTests(unittest.TestCase):
                 result = subprocess.run([sys.executable, p.__file__, str(path), '--rom', 'wwe_135', *args],
                                         capture_output=True, check=True)
                 self.assertEqual(data, path.read_bytes())
-                return result.stdout.decode('utf-8')
+                return result.stdout.decode('utf-8').replace('\r\n', '\n')
 
             self.assertIn('COMBO CHAMPION\nABC     1 COMBO', cli())
             self.assertIn('WRESTLEMANIA SAVE HISTORY', cli('--history'))
