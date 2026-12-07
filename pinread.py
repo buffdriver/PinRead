@@ -189,8 +189,6 @@ def read_spike(data, copy=None, rom=None):
     warnings=['Rank labels for slots 1–5 are inferred; verify against attract mode.']
     if any(row['slot'] not in range(1,6) and not row.get('championship') for row in rows):
         warnings.append('Unidentified special records are hidden from normal output.')
-    if modes and rom == 'kiss15_141':
-        warnings.append('KISS Pro labels corroborated by matching factory records; Pro display validation pending.')
     if copy is None:
         warnings.append('Selected highest-numbered valid LKRAM generation; save order inferred from samples.')
         if any(h['generation']>generation for h in history):
