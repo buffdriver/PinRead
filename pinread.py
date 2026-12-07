@@ -450,7 +450,7 @@ def visible_rows(r):
 
 def spike_text_order(rows, source):
     """Return display order without mutating physical record order."""
-    if not any(source.startswith(f'/data/nv/{namespace}/LKRAM/')
+    if not source or not any(source.startswith(f'/data/nv/{namespace}/LKRAM/')
                for namespace in GOT_NAMESPACES.values()):
         return rows
     positions = {slot: index + 6 for index, slot in enumerate(GOT_DISPLAY_SLOTS)}
@@ -466,7 +466,7 @@ def render(r,all_records=False):
     ranked=[x for x in rows if x['slot']>1]
     if ranked: sections.append('HIGHEST SCORES\n'+'\n'.join(f"{x['slot']-1}) {score_line(x)}" for x in ranked))
     items=r.get('modes',[])+r.get('extra',[])
-    if r['backend']=='spike1': items=spike_text_order(items,r['source'])
+    if r['backend']=='spike1': items=spike_text_order(items,r.get('source'))
     last_group=None
     for item in items:
         group=item.get('group') if r['backend']=='sam-verified-card' else None

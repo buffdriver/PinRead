@@ -7,6 +7,8 @@
 - Decode twelve Game of Thrones championships for `got_137` and `got_137h`; use observed DMD presentation order in text and text history, with Midnight Madness appended. Preserve physical slot order in JSON.
 - Preserve raw values and checksums, format combo counts separately from points, and expose identified championships in JSON and save history. Unknown records remain diagnostic-only.
 
+- Fix SPIKE text rendering when optional source metadata is absent; preserve physical record order in that case.
+
 ## 0.6.3 — Initial public source release
 
 - Native Stern SPIKE-1, selected Stern SAM and legacy score decoding.

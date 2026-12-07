@@ -38,6 +38,17 @@ class GotChampionshipTests(unittest.TestCase):
                 self.assertEqual(text, p.render(r, True))
                 self.assertEqual(before, json.dumps(r, sort_keys=True))
 
+    def test_missing_source_preserves_physical_order(self):
+        r = p.read_spike(fixture('GOT', VALUES, count=18), rom='got_137')
+        for source in (None, ''):
+            with self.subTest(source=source):
+                r['source'] = source
+                text = p.render(r)
+                self.assertLess(text.index('GREYJOY CHAMPION'), text.index('LANNISTER CHAMPION'))
+        r.pop('source')
+        self.assertLess(p.render(r).index('GREYJOY CHAMPION'), p.render(r).index('LANNISTER CHAMPION'))
+        self.assertEqual([x['slot'] for x in r['modes']], list(range(6, 18)))
+
     def test_exact_rom_namespace_shape_gate(self):
         for rom, namespace, stride, count in [
             ('other', 'GOT', 40, 18), ('got_137', 'GOT_LE', 40, 18),
