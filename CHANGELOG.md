@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Decode and display four KISS SPIKE-1 championships (City Combo, Heaven's on Fire, KISS Army and Rock City) for `kiss15_141h` and structurally corroborated `kiss15_141`. Pro display confirmation remains pending.
+- Preserve raw values and checksums, format combo counts separately from points, and expose identified championships in JSON and save history. Unknown records remain diagnostic-only.
+
 ## 0.6.3 — Initial public source release
 
 - Native Stern SPIKE-1, selected Stern SAM and legacy score decoding.

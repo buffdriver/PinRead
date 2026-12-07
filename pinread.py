@@ -132,7 +132,36 @@ def score_block(blob, base):
                          offset=base+off,record_checksum='valid'))
     return rows,stride,count
 
-def read_spike(data, copy=None):
+# Exact-ROM, namespace- and shape-gated labels. No fixed NMEM offset:
+# Pro and LE use the same score records at different LKRAM offsets.
+KISS_NAMESPACES = {'kiss15_141': 'KISS', 'kiss15_141h': 'KISS_LE'}
+KISS_CHAMPIONSHIPS = {
+    6: ('City Combo Champion', 'combos'),
+    7: ("Heaven's on Fire Champion", 'points'),
+    8: ('KISS Army Champion', 'points'),
+    9: ('Rock City Champion', 'points'),
+}
+
+
+def identify_spike_championships(rows, rom, source, stride, count):
+    """Annotate only corroborated exact-ROM championship records."""
+    namespace = KISS_NAMESPACES.get(rom)
+    if (namespace is None or not source.startswith(f'/data/nv/{namespace}/LKRAM/')
+            or (stride, count) != (40, 10)):
+        return []
+    modes = []
+    for row in rows:
+        if row['slot'] not in KISS_CHAMPIONSHIPS:
+            continue
+        label, unit = KISS_CHAMPIONSHIPS[row['slot']]
+        row.update(label=label, unit=unit, championship=True)
+        if unit == 'combos':
+            row['formatted'] = f"{row['score']:,} {'COMBO' if row['score'] == 1 else 'COMBOS'}"
+        modes.append(row)
+    return modes
+
+
+def read_spike(data, copy=None, rom=None):
     """Select the highest numbered valid LKRAM generation (observed save order)."""
     files=spike_files(data); candidates=[]; rejected=[]; history=[]
     entries=[(name,base,blob) for name,(base,blob) in files.items()
@@ -147,6 +176,7 @@ def read_spike(data, copy=None):
             crc=files.get(name+'.crc32',(0,b''))[1]
             if len(crc)!=4 or u(crc,0)!=zlib.crc32(blob): raise DecodeError('Embedded CRC32 mismatch')
             rows,stride,count=score_block(blob,base)
+            identify_spike_championships(rows,rom,name,stride,count)
             candidates.append((name,rows,stride,count,generation))
             history.append(dict(source=name,generation=generation,status='valid',rows=rows))
         except DecodeError as e:
@@ -155,7 +185,12 @@ def read_spike(data, copy=None):
     if not candidates:
         raise DecodeError('No valid SPIKE score block. '+ '; '.join(rejected))
     name,rows,stride,count,generation=candidates[-1]
-    warnings=['Rank labels for slots 1–5 are inferred; verify against attract mode. Special records are unlabeled.']
+    modes=[row for row in rows if row.get('championship')]
+    warnings=['Rank labels for slots 1–5 are inferred; verify against attract mode.']
+    if any(row['slot'] not in range(1,6) and not row.get('championship') for row in rows):
+        warnings.append('Unidentified special records are hidden from normal output.')
+    if modes and rom == 'kiss15_141':
+        warnings.append('KISS Pro labels corroborated by matching factory records; Pro display validation pending.')
     if copy is None:
         warnings.append('Selected highest-numbered valid LKRAM generation; save order inferred from samples.')
         if any(h['generation']>generation for h in history):
@@ -168,7 +203,7 @@ def read_spike(data, copy=None):
     return dict(backend='spike1',status='ok',source=name,generation=generation,
                 selection='explicit' if copy is not None else 'highest-valid-generation',
                 record_size=stride,record_count=count,valid_copies=[c[0] for c in candidates],
-                copy_history=history,warnings=warnings,rows=rows)
+                copy_history=history,warnings=warnings,rows=rows,**({'modes':modes} if modes else {}))
 
 def read_sam(data, rom):
     """Native ranked-only SAM maps derived from checksummed raw records."""
@@ -349,7 +384,7 @@ def rank_number(label):
 def read(path,rom=None,upstream=None,copy=None):
     if path.suffix.lower()!='.nv': raise DecodeError('Only PinMAME .nv files are supported in this release')
     data=path.read_bytes(); rom=(rom or path.stem).lower()
-    if data.startswith(b'S1ST'): result=read_spike(data,copy)
+    if data.startswith(b'S1ST'): result=read_spike(data,copy,rom)
     elif rom in AFM_ROMS: result=read_afm(data)
     elif rom in VERIFIED_SAM_ROMS:
         try: result=read_verified_sam(data,rom)
@@ -368,7 +403,8 @@ def read(path,rom=None,upstream=None,copy=None):
     return dict(file=path.name,rom=rom,**result)
 
 def score_line(row):
-    return f"{row['initials']}     {row['score']:,}"
+    value=(row.get('formatted') if row.get('championship') else None) or f"{row['score']:,}"
+    return f"{row['initials']}     {value}"
 
 def visible_rows(r):
     return [row for row in r['rows'] if r['backend']!='spike1' or 1<=row['slot']<=5]
@@ -402,7 +438,7 @@ def render(r,all_records=False):
     buyin=r.get('buyin',[])
     if buyin: sections.append('BUY-IN HIGHEST SCORES\n'+'\n'.join(f'{i}) {score_line(x)}' for i,x in enumerate(buyin,1)))
     if all_records and r['backend']=='spike1':
-        unknown=[x for x in r['rows'] if x['slot'] not in range(1,6)]
+        unknown=[x for x in r['rows'] if x['slot'] not in range(1,6) and not x.get('championship')]
         if unknown: sections.append('UNMAPPED RECORDS (DIAGNOSTIC)\n'+'\n'.join(f"Slot {x['slot']}: {score_line(x)}" for x in unknown))
     return '\n\n'.join(sections) if sections else 'NO IDENTIFIED HIGH SCORES'
 
@@ -469,14 +505,14 @@ USAGE='Usage:\nPinRead -v                   displays the version of PinRead\nPin
 
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__,prog='PinRead',epilog='Only PinMAME .nv is implemented; .fpram and vpreg.stg are not yet supported.')
-    p.add_argument('path',type=Path,nargs='?');p.add_argument('--rom',help='ROM name override for renamed legacy files')
+    p.add_argument('path',type=Path,nargs='?');p.add_argument('--rom',help='Exact ROM name override for renamed NVRAM files')
     p.add_argument('--nvram-dir',type=Path,help='Directory for bare ROM/file names (or PINREAD_NVRAM_DIR or shared nvram folder)')
     p.add_argument('--upstream',type=Path,help='Upstream checkout (or PINREAD_UPSTREAM_DIR or shared sibling folder)')
     p.add_argument('--config',type=Path,help='Read path settings from this INI file; default is beside the application')
     p.add_argument('--copy',help='SPIKE LKRAM copy, e.g. 00000001')
     p.add_argument('--all',action='store_true',help='Diagnostic: include unidentified SPIKE records, not ranked')
     p.add_argument('--json',action='store_true',help='Structured JSON output; add --all for unmapped records')
-    p.add_argument('--history',action='store_true',help='Show SPIKE save generations and their main scores')
+    p.add_argument('--history',action='store_true',help='Show SPIKE save generations and identified scores')
     p.add_argument('--verbose',action='store_true',help='Show routine diagnostics on stderr')
     p.add_argument('--encoding',choices=['utf-8','utf-16'],default='utf-8',help='Output encoding; utf-16 writes LE BOM and CRLF for reference-file comparison')
     p.add_argument('-v','--version',action='version',version='PinRead '+VERSION)
@@ -524,7 +560,7 @@ def main(argv=None):
             if not a.all:
                 r['rows']=visible_rows(r)
                 for h in r.get('copy_history',[]):
-                    if 'rows' in h: h['rows']=[x for x in h['rows'] if 1<=x['slot']<=5]
+                    if 'rows' in h: h['rows']=[x for x in h['rows'] if 1<=x['slot']<=5 or x.get('championship')]
             if not a.history: r.pop('copy_history',None)
         else:
             out=render(r,a.all)
@@ -535,7 +571,7 @@ def main(argv=None):
                     if h['status']=='invalid': lines.append('  '+h['error'])
                     else:
                         for row in h['rows']:
-                            if a.all or 1<=row['slot']<=5: lines.append(f"  {row['label']}: {score_line(row)}")
+                            if a.all or 1<=row['slot']<=5 or row.get('championship'): lines.append(f"  {row['label']}: {score_line(row)}")
                 out+='\n\n'+'\n'.join(lines)
             outputs.append((path.name+'\n' if batch else '')+out)
     if a.json: emit(json.dumps(results if batch else results[0],indent=2)+'\n')
