@@ -14,6 +14,12 @@ available under ODbL 1.0; individual upstream contents retain DbCL 1.0.
 ROM_INVENTORY_NOTICE.txt identifies the exact source revision and generation
 method. NATIVE_ROMS.txt lists the built-in definitions separately.
 
+SPIKE-2 exact-ROM ranked score format and validation:
+PinRead contributors and Syd711, java-pinmame-nvmaps (MIT).
+https://github.com/syd711/java-pinmame-nvmaps/pull/8
+The standalone Python implementation follows the merged validation logic;
+no Java runtime or Java library is bundled. See LICENSE.
+
 Optional external Python parser:
 https://github.com/tomlogic/py-pinmame-nvmaps
 Copyright Tom Collins; LGPL-3.0-or-later. Not bundled as source or compiled

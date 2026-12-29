@@ -2,6 +2,12 @@
 
 Reference decoder version: 0.6.3. The original private release is tagged at commit `82d39cdcaa5ba79c9fc2fe2d1a973cdb611e292b`. Public distribution preparation includes documentation and packaging-notice improvements; a fresh Windows build and package review are required before publishing a revised binary.
 
+## 0.6.4 development candidate (December 29, 2026)
+
+The source baseline is public main commit `3d65028680b2af7467374b57436c54081ab2c2c6` (v0.6.3 distribution). SPIKE-2 ranked decoding follows merged Java Maps PR #8, commit `92d4c69571cae9163f173655450adcdf19c42a8b`, with exact ROM/namespace/NFI2 signature/count/stride profiles. Thirteen revisions use 96-byte records; Beatles uses 88-byte unsigned 32-bit scores. Both are read-only. Zero remains zero, empty remains empty, and specialist records are checked but not interpreted. The standalone history/copy interface is retained.
+
+Local validation: 56 original tests before changes; 66 total tests after changes on Python 3.12. Python 3.9 syntax checked, not runtime tested. All 14 profiles matched the merged Java decoder for 56 archived/prepared images (42 actual cabinet captures and 14 prepared zero-before images) and 29 synthetic fixtures, 425 ranked rows total; SHA-256 unchanged for all 85 images. Java parity used the locally compiled merged decoder core on Java 21 with dependency shims, not a newly published dependency or a full Maven run. No private image or score is distributed. Native count: 81, previously 67. Windows build and cabinet acceptance remain pending; v0.6.3 remains the release fallback. The Windows build adds frozen source/executable parity for both SPIKE-2 layouts and retains existing packaging/notice checks.
+
 ## Verified capabilities and limits
 
 - SPIKE-1: S1ST/S1NV container and embedded LKRAM parsing; validate CRC32 and record checksums. Select the newest valid numbered generation, warning if an older generation is used. Generation wraparound and unknown championship labels remain unverified.

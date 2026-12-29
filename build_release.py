@@ -124,11 +124,17 @@ def main():
             configured, warnings = inventory(command, upstream, cfg)
             if warnings or configured != sorted(set(names)|pinread.NATIVE_ROMS):
                 raise RuntimeError('Frozen upstream inventory differs from source or emitted warnings: '+warnings)
-        # Read a synthetic SPIKE fixture, then an actual local legacy save if configured.
+        # Read synthetic SPIKE-1 and both SPIKE-2 layouts, then an actual local legacy save if configured.
         from test_pinread import make_container, make_blob
         synthetic = tmp/'got_137h.nv'
         synthetic.write_bytes(make_container([make_blob(9876543210)]))
-        for sample, maps in [(synthetic, missing)] + ([(fixture, upstream)] if upstream_info else []):
+        from test_spike2 import make_spike2_container
+        spike2_samples = []
+        for rom in ('swars_131h', 'beatles_129h'):
+            sample = tmp/(rom+'.nv')
+            sample.write_bytes(make_spike2_container(rom, wide=True))
+            spike2_samples.append((sample, missing))
+        for sample, maps in [(synthetic, missing)] + spike2_samples + ([(fixture, upstream)] if upstream_info else []):
             before = sha(sample)
             opts = [sample, '--json', '--upstream', maps, '--config', cfg]
             expected = json.loads(run([sys.executable, ROOT/'pinread.py', *opts], capture_output=True, text=True).stdout)
@@ -149,7 +155,7 @@ def main():
                     windows_curses=importlib.metadata.version('windows-curses'),
                     native_rom_count=len(native), configured_rom_count=len(configured), upstream=upstream_info,
                     openssl_components=openssl_components, inventory_notice='ROM_INVENTORY_NOTICE.txt',
-                    checks=['synthetic unit tests','frozen version','frozen inventory','source/frozen SPIKE parity', 'version-matched OpenSSL notices', 'inventory provenance'] +
+                    checks=['synthetic unit tests','frozen version','frozen inventory','source/frozen SPIKE-1 and both SPIKE-2 layout parity', 'version-matched OpenSSL notices', 'inventory provenance'] +
                            (['source/frozen upstream smoke parity'] if upstream_info else []))
         (stage/'BUILD_INFO.json').write_text(json.dumps(info, indent=2)+'\n', encoding='utf-8')
         output_file(stage/'SHA256SUMS.txt', [f'{sha(f)}  {f.relative_to(stage).as_posix()}' for f in sorted(stage.rglob('*')) if f.is_file()])

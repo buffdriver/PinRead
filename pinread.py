@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only PinMAME score reader, v0.6.3. Python 3.9+."""
+"""Read-only PinMAME score reader, v0.6.4. Python 3.9+."""
 import argparse
 import os
 from datetime import datetime
@@ -15,8 +15,9 @@ from native_cards import ROMS as CARD_ROMS, read_card, render_card
 from verified_sam import ROMS as VERIFIED_SAM_ROMS, read_card as read_verified_sam
 from compat_output import render_transformers
 from reader_config import application_path, load_paths
+from spike2 import SPIKE2_ROMS, Spike2DecodeError, has_known_namespace, read_spike2 as decode_spike2
 
-VERSION = '0.6.3'
+VERSION = '0.6.4'
 RANKS = ['Grand Champion', 'First Place', 'Second Place', 'Third Place', 'Fourth Place']
 ROOT = application_path(__file__).parent
 AFM_ROMS = {'afm_113','afm_113b','afm_113b_me','afm_113b_vanilla'}
@@ -50,7 +51,7 @@ SAM_MAPS = {
     'wpt_140a': (0x31e0, 4),
     'xmn_151h': (0x3000, 4),
 }
-NATIVE_ROMS = AFM_ROMS | SPIKE_ROMS | set(SAM_MAPS) | set(BCD_MAPS) | CARD_ROMS | VERIFIED_SAM_ROMS
+NATIVE_ROMS = AFM_ROMS | SPIKE_ROMS | SPIKE2_ROMS | set(SAM_MAPS) | set(BCD_MAPS) | CARD_ROMS | VERIFIED_SAM_ROMS
 class DecodeError(ValueError): pass
 
 def configured_dir(explicit, env, name, ini_path=None):
@@ -86,20 +87,21 @@ def spike_files(data):
         raise DecodeError('Unsupported SPIKE container version')
     end = 9 + u(data, 5)
     if not 14 <= end <= len(data): raise DecodeError('Invalid S1NV length')
-    p, files = 14, {}
+    p, files, seen = 14, {}, set()
     while p < end:
         if p + 3 > end: raise DecodeError('Truncated entry header')
         kind, n = data[p], u(data,p+1,2)
         p += 3
         if kind not in (1,2) or not n or p+n+4 > end:
             raise DecodeError('Invalid filesystem entry')
-        name = data[p:p+n].decode('ascii')
+        try: name = data[p:p+n].decode('ascii')
+        except UnicodeDecodeError as exc: raise DecodeError('Non-ASCII SPIKE file name') from exc
         p += n
         size = u(data,p); p += 4
         if p+size > end or (kind == 2 and size): raise DecodeError('Invalid file length')
-        if kind == 1:
-            if name in files: raise DecodeError('Duplicate embedded path')
-            files[name] = (p,data[p:p+size])
+        if name in seen: raise DecodeError('Duplicate embedded path')
+        seen.add(name)
+        if kind == 1: files[name] = (p,data[p:p+size])
         p += size
     return files
 
@@ -135,6 +137,8 @@ def score_block(blob, base):
 def read_spike(data, copy=None):
     """Select the highest numbered valid LKRAM generation (observed save order)."""
     files=spike_files(data); candidates=[]; rejected=[]; history=[]
+    if has_known_namespace(files):
+        raise DecodeError('SPIKE-2 requires an exact supported ROM name; use --rom for a renamed file')
     entries=[(name,base,blob) for name,(base,blob) in files.items()
              if re.fullmatch(r'/data/nv/[^/]+/LKRAM/[0-9]{8}',name)]
     if len({name.rsplit('/',1)[0] for name,_,_ in entries})>1:
@@ -349,7 +353,10 @@ def rank_number(label):
 def read(path,rom=None,upstream=None,copy=None):
     if path.suffix.lower()!='.nv': raise DecodeError('Only PinMAME .nv files are supported in this release')
     data=path.read_bytes(); rom=(rom or path.stem).lower()
-    if data.startswith(b'S1ST'): result=read_spike(data,copy)
+    if rom in SPIKE2_ROMS:
+        try: result=decode_spike2(spike_files(data),rom,copy)
+        except Spike2DecodeError as exc: raise DecodeError(str(exc)) from exc
+    elif data.startswith(b'S1ST'): result=read_spike(data,copy)
     elif rom in AFM_ROMS: result=read_afm(data)
     elif rom in VERIFIED_SAM_ROMS:
         try: result=read_verified_sam(data,rom)
@@ -469,12 +476,12 @@ USAGE='Usage:\nPinRead -v                   displays the version of PinRead\nPin
 
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__,prog='PinRead',epilog='Only PinMAME .nv is implemented; .fpram and vpreg.stg are not yet supported.')
-    p.add_argument('path',type=Path,nargs='?');p.add_argument('--rom',help='ROM name override for renamed legacy files')
+    p.add_argument('path',type=Path,nargs='?');p.add_argument('--rom',help='Exact ROM name override for renamed files')
     p.add_argument('--nvram-dir',type=Path,help='Directory for bare ROM/file names (or PINREAD_NVRAM_DIR or shared nvram folder)')
     p.add_argument('--upstream',type=Path,help='Upstream checkout (or PINREAD_UPSTREAM_DIR or shared sibling folder)')
     p.add_argument('--config',type=Path,help='Read path settings from this INI file; default is beside the application')
     p.add_argument('--copy',help='SPIKE LKRAM copy, e.g. 00000001')
-    p.add_argument('--all',action='store_true',help='Diagnostic: include unidentified SPIKE records, not ranked')
+    p.add_argument('--all',action='store_true',help='Diagnostic: include unidentified SPIKE-1 records, not ranked')
     p.add_argument('--json',action='store_true',help='Structured JSON output; add --all for unmapped records')
     p.add_argument('--history',action='store_true',help='Show SPIKE save generations and their main scores')
     p.add_argument('--verbose',action='store_true',help='Show routine diagnostics on stderr')

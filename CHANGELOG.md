@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.4 — Development candidate (not yet released)
+
+- Add native exact-ROM SPIKE-2 ranked-score decoding for 14 revisions, including The Beatles' distinct record format.
+- Validate container, namespace, signature, dimensions, CRCs and record checksums; select the newest independently valid LKRAM, warn on fallback or mirror disagreement.
+- Preserve ranked initials and zero scores as stored; specialist championships remain opaque.
+- Preserve the read-only CLI and existing native/optional upstream decoders.
+- Native inventory increases from 67 to 81; add synthetic regression and Windows frozen-smoke tests for both SPIKE-2 layouts.
+- Local Python/Java parity completed; Windows executable build and acceptance pending.
+
 ## 0.6.3 — Initial public source release
 
 - Native Stern SPIKE-1, selected Stern SAM and legacy score decoding.

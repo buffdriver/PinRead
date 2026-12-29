@@ -48,7 +48,37 @@ Set the upstream INI path to that checkout. Native reading remains available wit
 
 ## CLI
 
--v, -lr, --count, --diagnostics, --nvram-dir, --upstream, --config, --rom, --json, --all, --history, --copy, --verbose, --encoding utf-16 and --help are supported. Directory mode reads immediate .nv files and exits nonzero on decoding errors. Unknown SPIKE records are hidden by default. Diagnostics and warnings go to stderr. Full --diagnostics readiness includes the optional upstream environment, so native-only installations may report it incomplete.
+-v, -lr, --count, --diagnostics, --nvram-dir, --upstream, --config, --rom, --json, --all, --history, --copy, --verbose, --encoding utf-16 and --help are supported. Directory mode reads immediate .nv files and exits nonzero on decoding errors. Unknown SPIKE-1 records are hidden by default; --all is a SPIKE-1 diagnostic and never exposes SPIKE-2 specialist records. Diagnostics and warnings go to stderr. Full --diagnostics readiness includes the optional upstream environment, so native-only installations may report it incomplete.
+
+## SPIKE-2 ranked scores (0.6.4 candidate)
+
+Read the emulator's saved .nv file after exiting the game normally. PinRead reads only, does not launch an emulator, and does not reset or write NVRAM. The ranked score decoder supports these exact revisions:
+
+| Table | ROM |
+|---|---|
+| Avengers Infinity Quest | aiq_112h |
+| Batman 66 | bm66_114h |
+| The Beatles | beatles_129h |
+| Elvira's House of Horrors | ehoh_113h |
+| Godzilla | godzilla_117 |
+| Guardians of the Galaxy | gotg_115 |
+| Iron Maiden | iron_118h |
+| Jurassic Park | jpark_116h |
+| King Kong | kkong_103h |
+| The Mandalorian | mando_145h |
+| Metallica | mtlr_105h |
+| The Munsters | munsters_128 |
+| Rush | rush_119h |
+| Star Wars | swars_131h |
+
+For a renamed backup, specify the actual ROM (not a guessed alias):
+
+```powershell
+.\PinRead.exe swars_131h --nvram-dir 'C:\path\to\nvram'
+.\PinRead.exe 'C:\path\to\backup.nv' --rom gotg_115 --json --history
+```
+
+The reader prints Grand Champion and ranks 1–4, preserving names and values of populated records, including stored zeros. Zero scores in populated records are persisted values, not newly achieved highscores. Empty records are absent. A valid empty newest generation does not cause older scores to reappear. When the newest generation is invalid, the reader warns if falling back to an older valid LKRAM. NVM mirror mismatch or corruption is diagnostic, never a score source. Use --copy 00000001 to explicitly select a retained generation; historical values may be stale. No specialist championships or achievements are decoded for SPIKE-2. Other ROM revisions require separate verification.
 
 ## ROM inventory
 
