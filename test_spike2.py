@@ -17,7 +17,14 @@ PROFILES={
  "rush_119h":("rush_le","5253000001000000",51),
  "beatles_129h":("beatles","4242000001000000",29),
  "gotg_115":("guardians","4752000001000000",10),
- "iron_118h":("iron_maiden_le","4d44000001000000",36)}
+ "iron_118h":("iron_maiden_le","4d44000001000000",36),
+ "aero_116":("aerosmith","4152000001000000",9),
+ "bksor_119h":("sword_of_rage_le","534f000001000000",25),
+ "dnd_111h":("dungeons_and_dragons_le","444e000001000000",42),
+ "jb007_106h":("james_bond_le","424e000001000000",20),
+ "jaws_102h":("jaws_le","4a57000001000000",94),
+ "jw_102":("john_wick_pro","5743000001000000",26)}
+EXPANSION_ROMS = ("aero_116","bksor_119h","dnd_111h","jb007_106h","jaws_102h","jw_102")
 u32=lambda x:struct.pack("<I",x)
 def record(slot,gen,reset,beatles=False,wide=False):
  size,offset,width,check=(88,80,4,84) if beatles else (96,72,8,88)
@@ -125,7 +132,9 @@ class Spike2Tests(unittest.TestCase):
             self.assertEqual(before, hashlib.sha256(p.read_bytes()).digest())
 
     def test_all_exact_roms_original_and_zero(self):
-        self.assertEqual(len(pinread.NATIVE_ROMS), 81)
+        self.assertEqual(len(pinread.NATIVE_ROMS), 87)
+        self.assertEqual(set(PROFILES), set(pinread.SPIKE2_ROMS))
+        self.assertEqual(len(PROFILES), 20)
         self.assertTrue(set(PROFILES) <= pinread.NATIVE_ROMS)
         for rom in PROFILES:
             for zero in (False, True):
@@ -139,6 +148,62 @@ class Spike2Tests(unittest.TestCase):
                     self.assertEqual([(x['slot'], x['initials'], x['score']) for x in r['rows']],
                                      [(s, 'A B' if s == 1 else f'T{s:02d}',
                                        0 if zero else 1000000*(6-s)+2) for s in range(1, 6)])
+
+    def test_expansion_exact_revision_and_wrong_namespaces(self):
+        for rom in EXPANSION_ROMS:
+            with self.subTest(rom=rom):
+                blob=make_spike2_container(rom)
+                alias=rom[:-1] if rom.endswith('h') else rom+'h'
+                with self.assertRaises(pinread.DecodeError):
+                    self.read(blob, alias)
+                with self.assertRaises(pinread.DecodeError):
+                    self.read(blob, 'swars_131h')
+                self.assertEqual(self.read(blob, 'renamed', rom=rom.upper())['rom'],rom)
+
+    def test_expansion_corrupt_signature_and_count(self):
+        for rom in EXPANSION_ROMS:
+            rows=records_for(rom)
+            for offset,value in ((8,b'XX'), (80,u32(len(rows)+1))):
+                with self.subTest(rom=rom,offset=offset):
+                    def mutate(b, crc):return rewrite_nfi(b,offset,value)
+                    with self.assertRaises(pinread.DecodeError):
+                        self.read(container(rom,[rows],mutate=mutate),rom)
+
+    def test_expansion_history_preserves_zero_and_specialists_opaque(self):
+        for rom in EXPANSION_ROMS:
+            with self.subTest(rom=rom):
+                old=records_for(rom)
+                new=records_for(rom,2)
+                for slot in range(1,6):
+                    replace_record(new,slot,value=0)
+                # Deliberately invalid text bytes in a checksum-valid, opaque
+                # specialist record. It must never be treated as a ranked name.
+                replace_record(new,6,name=b'\xff\xfe')
+                blob=container(rom,[old,new])
+                r=self.read(blob,rom)
+                self.assertEqual(r['generation'],2)
+                self.assertEqual([x['score'] for x in r['rows']],[0]*5)
+                self.assertEqual(len(r['rows']),5)
+                self.assertEqual(len(r['copy_history']),2)
+                self.assertEqual(self.read(blob,rom,copy='00000001')['rows'][0]['score'],5000001)
+
+    def test_expansion_cli_original_and_zero(self):
+        cli=[sys.executable,'-B',str(Path(pinread.__file__).resolve())]
+        for rom in EXPANSION_ROMS:
+            for zero in (False,True):
+                with self.subTest(rom=rom,zero=zero):
+                    path=self.write(make_spike2_container(rom,zero),rom)
+                    before=hashlib.sha256(path.read_bytes()).digest()
+                    args=[*cli,rom,'--nvram-dir',str(self.root),'--json','--history','--all']
+                    j=subprocess.run(args,capture_output=True,text=True)
+                    self.assertEqual(j.returncode,0,j.stderr)
+                    actual=json.loads(j.stdout)
+                    self.assertEqual(actual['rows'],pinread.read(path)['rows'])
+                    self.assertEqual(len(actual['copy_history']),2)
+                    result=subprocess.run([*cli,str(path),'--all'],capture_output=True,text=True)
+                    self.assertEqual(result.returncode,0,result.stderr)
+                    self.assertEqual(result.stdout.strip(),pinread.render(pinread.read(path),True).strip())
+                    self.assertEqual(hashlib.sha256(path.read_bytes()).digest(),before)
 
     def test_unsigned_beatles_and_wide_standard(self):
         r = self.read(make_spike2_container('beatles_129h', wide=True), 'beatles_129h')

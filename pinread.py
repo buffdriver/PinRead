@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only PinMAME score reader, v0.6.4. Python 3.9+."""
+"""Read-only PinMAME score reader, v0.6.5. Python 3.9+."""
 import argparse
 import os
 from datetime import datetime
@@ -17,7 +17,7 @@ from compat_output import render_transformers
 from reader_config import application_path, load_paths
 from spike2 import SPIKE2_ROMS, Spike2DecodeError, has_known_namespace, read_spike2 as decode_spike2
 
-VERSION = '0.6.4'
+VERSION = '0.6.5'
 RANKS = ['Grand Champion', 'First Place', 'Second Place', 'Third Place', 'Fourth Place']
 ROOT = application_path(__file__).parent
 AFM_ROMS = {'afm_113','afm_113b','afm_113b_me','afm_113b_vanilla'}

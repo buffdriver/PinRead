@@ -64,6 +64,30 @@ def collect_licenses(target):
             shutil.copy2(dist.locate_file(file), target/f'{package}-{i}-{file.name}')
 
 
+def verify_packaged_read(command, sample, maps, cfg, *, spike2=False, zero=False):
+    """Compare the packaged CLI against source; never change the test input."""
+    before=sha(sample)
+    common=[sample,'--upstream',maps,'--config',cfg]
+    opts=common+['--json']+(['--history','--all'] if spike2 else [])
+    source=[sys.executable,ROOT/'pinread.py']
+    expected=json.loads(run([*source,*opts],capture_output=True,text=True).stdout)
+    actual=json.loads(run([*command,*opts],capture_output=True,text=True).stdout)
+    if expected!=actual or actual['status']!='ok' or not actual['rows'] or sha(sample)!=before:
+        raise RuntimeError(f'Packaged read failed: {sample.name}')
+    if spike2:
+        if (actual.get('backend')!='spike2' or len(actual['rows'])!=5
+                or len(actual.get('copy_history', []))!=2
+                or any(w.startswith('WARNING:') for w in actual['warnings'])
+                or (zero and any(row['score']!=0 for row in actual['rows']))):
+            raise RuntimeError(f'Packaged SPIKE-2 ranked/history check failed: {sample.name}')
+        opts=common+['--all']
+        old=run([*source,*opts],capture_output=True,text=True)
+        new=run([*command,*opts],capture_output=True,text=True)
+        if old.stdout!=new.stdout or old.stderr!=new.stderr or sha(sample)!=before:
+            raise RuntimeError(f'Packaged SPIKE-2 text parity failed: {sample.name}')
+    return len(actual['rows'])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--upstream', type=Path, default=ROOT.parent/'py-pinmame-nvmaps')
@@ -124,23 +148,25 @@ def main():
             configured, warnings = inventory(command, upstream, cfg)
             if warnings or configured != sorted(set(names)|pinread.NATIVE_ROMS):
                 raise RuntimeError('Frozen upstream inventory differs from source or emitted warnings: '+warnings)
-        # Read synthetic SPIKE-1 and both SPIKE-2 layouts, then an actual local legacy save if configured.
+        # Verify a legacy SPIKE-1 control and every exact SPIKE-2 profile
+        # with independent synthetic original and populated-zero fixtures.
         from test_pinread import make_container, make_blob
-        synthetic = tmp/'got_137h.nv'
+        synthetic=tmp/'got_137h.nv'
         synthetic.write_bytes(make_container([make_blob(9876543210)]))
+        verify_packaged_read(command,synthetic,missing,cfg)
         from test_spike2 import make_spike2_container
-        spike2_samples = []
-        for rom in ('swars_131h', 'beatles_129h'):
-            sample = tmp/(rom+'.nv')
-            sample.write_bytes(make_spike2_container(rom, wide=True))
-            spike2_samples.append((sample, missing))
-        for sample, maps in [(synthetic, missing)] + spike2_samples + ([(fixture, upstream)] if upstream_info else []):
-            before = sha(sample)
-            opts = [sample, '--json', '--upstream', maps, '--config', cfg]
-            expected = json.loads(run([sys.executable, ROOT/'pinread.py', *opts], capture_output=True, text=True).stdout)
-            actual = json.loads(run([exe, *opts], capture_output=True, text=True).stdout)
-            if expected != actual or actual['status'] != 'ok' or not actual['rows'] or sha(sample) != before:
-                raise RuntimeError(f'Packaged read failed: {sample.name}')
+        smoke_count=0
+        for zero in (False,True):
+            case=tmp/('spike2-zero' if zero else 'spike2-original')
+            case.mkdir()
+            for rom in sorted(pinread.SPIKE2_ROMS):
+                sample=case/(rom+'.nv')
+                sample.write_bytes(make_spike2_container(rom,reset=zero,wide=True))
+                verify_packaged_read(command,sample,missing,cfg,spike2=True,zero=zero)
+                smoke_count+=1
+                print(f'PASS frozen SPIKE-2 {rom} {"zero" if zero else "original"}: JSON/history, text, input integrity',flush=True)
+        if upstream_info:
+            verify_packaged_read(command,fixture,upstream,cfg)
         output_file(stage/'NATIVE_ROMS.txt', native)
         output_file(stage/'SUPPORTED_ROMS.txt', configured)
         for filename in DOCS:
@@ -155,7 +181,8 @@ def main():
                     windows_curses=importlib.metadata.version('windows-curses'),
                     native_rom_count=len(native), configured_rom_count=len(configured), upstream=upstream_info,
                     openssl_components=openssl_components, inventory_notice='ROM_INVENTORY_NOTICE.txt',
-                    checks=['synthetic unit tests','frozen version','frozen inventory','source/frozen SPIKE-1 and both SPIKE-2 layout parity', 'version-matched OpenSSL notices', 'inventory provenance'] +
+                    spike2_rom_count=len(pinread.SPIKE2_ROMS), spike2_smoke_count=smoke_count,
+                    checks=['synthetic unit tests','frozen version','frozen inventory','source/frozen synthetic SPIKE-1 parity','source/frozen all exact SPIKE-2 original and zero JSON/history/text parity', 'version-matched OpenSSL notices', 'inventory provenance'] +
                            (['source/frozen upstream smoke parity'] if upstream_info else []))
         (stage/'BUILD_INFO.json').write_text(json.dumps(info, indent=2)+'\n', encoding='utf-8')
         output_file(stage/'SHA256SUMS.txt', [f'{sha(f)}  {f.relative_to(stage).as_posix()}' for f in sorted(stage.rglob('*')) if f.is_file()])

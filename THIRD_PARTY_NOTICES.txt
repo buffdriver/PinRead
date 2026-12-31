@@ -17,7 +17,9 @@ method. NATIVE_ROMS.txt lists the built-in definitions separately.
 SPIKE-2 exact-ROM ranked score format and validation:
 PinRead contributors and Syd711, java-pinmame-nvmaps (MIT).
 https://github.com/syd711/java-pinmame-nvmaps/pull/8
-The standalone Python implementation follows the merged validation logic;
+The standalone Python implementation follows the merged validation logic for
+the original fourteen profiles. Six additional exact profiles were derived
+from independent cabinet research;
 no Java runtime or Java library is bundled. See LICENSE.
 
 Optional external Python parser:

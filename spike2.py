@@ -3,6 +3,8 @@
 Binary profiles and LKRAM/MAP0 validation follow the merged MIT-licensed
 Java Maps implementation by PinRead contributors and Syd711:
 https://github.com/syd711/java-pinmame-nvmaps/pull/8
+The original fourteen profiles follow that reference; six additional profiles
+were independently cabinet-validated on December 31, 2026.
 The standalone reader does not reset scores or interpret specialist records.
 """
 from dataclasses import dataclass
@@ -54,6 +56,12 @@ PROFILES = {
     'beatles_129h': Profile('beatles', '4242000001000000', 29, BEATLES),
     'gotg_115': Profile('guardians', '4752000001000000', 10),
     'iron_118h': Profile('iron_maiden_le', '4d44000001000000', 36),
+    'aero_116': Profile('aerosmith', '4152000001000000', 9),
+    'bksor_119h': Profile('sword_of_rage_le', '534f000001000000', 25),
+    'dnd_111h': Profile('dungeons_and_dragons_le', '444e000001000000', 42),
+    'jb007_106h': Profile('james_bond_le', '424e000001000000', 20),
+    'jaws_102h': Profile('jaws_le', '4a57000001000000', 94),
+    'jw_102': Profile('john_wick_pro', '5743000001000000', 26),
 }
 
 SPIKE2_ROMS = frozenset(PROFILES)
