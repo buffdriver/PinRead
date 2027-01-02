@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.6.5 — Development candidate (not released)
+## 0.6.6 — Development candidate (not released)
+
+- Add four independently cabinet-validated SPIKE-2 profiles: ff_106, stle_113h, uxm_098, venom_107.
+- Native inventory increases from 87 to 91 (24 exact SPIKE-2 ROM revisions).
+- Preserve the existing decoder and CLI; add original/zero synthetic regression and frozen build coverage for all 24.
+
+## 0.6.5 — Native SPIKE-2 expansion
 
 - Add six cabinet-validated exact SPIKE-2 ROM revisions: aero_116, bksor_119h,
   dnd_111h, jb007_106h, jaws_102h and jw_102.
@@ -8,9 +14,8 @@
   decoder algorithms, score output, zero handling and read-only CLI are unchanged.
 - Add synthetic exact-revision, corruption, history and CLI tests, plus
   Windows frozen source/executable checks for all 20 SPIKE-2 profiles.
-- This standalone candidate does not reset scores, decode specialist records
-  or change the Java Maps/Studio release cycle. Windows candidate build and
-  cabinet binary acceptance remain pending.
+- This standalone reader does not reset scores or decode specialist records.
+  Native Windows executable build and cabinet acceptance completed.
 
 ## 0.6.4 — Native Stern SPIKE-2 ranked scores
 

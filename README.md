@@ -13,7 +13,7 @@ PinRead is a read-only utility for extracting high scores and achievement record
 ## Current capabilities
 
 - Native Stern SPIKE-1 decoding, including embedded filesystem parsing, save-generation selection and checksum validation.
-- Native Stern SPIKE-2 ranked-score decoding for 20 exact ROM revisions (v0.6.5 development candidate): Grand Champion and four ranked scores, including persisted zero values.
+- Native Stern SPIKE-2 ranked-score decoding for 24 exact ROM revisions (v0.6.6 development candidate): Grand Champion and four ranked scores, including persisted zero values.
 - Native decoding of selected Stern SAM and legacy NVRAM layouts.
 - Optional integration with the Pinball Memory Maps project.
 - Game-specific score cards, human-readable text and structured JSON.
@@ -27,7 +27,7 @@ PinRead's NVRAM research has contributed to native Java score extraction in Syd7
 
 The initial integration was completed on December 3, 2026, and subsequent VPin-Studio prerelease testing has confirmed successful score extraction.
 
-SPIKE-2 ranked-score reading and zero-reset research was incorporated in [Java Maps PR #8](https://github.com/syd711/java-pinmame-nvmaps/pull/8). The six additional exact ROMs in v0.6.5 were independently cabinet-validated; they are not part of that Java Maps contribution. This standalone candidate is read-only; it does not reset scores or decode SPIKE-2 specialist championships.
+SPIKE-2 ranked-score reading and zero-reset research was incorporated in [Java Maps PR #8](https://github.com/syd711/java-pinmame-nvmaps/pull/8). Ten additional exact ROMs in v0.6.5 and v0.6.6 were independently cabinet-validated; they are not part of the original Java Maps contribution. This standalone candidate is read-only; it does not reset scores or decode SPIKE-2 specialist championships.
 
 PinRead continues to serve as an independent Python reference implementation and research platform for further NVRAM decoding, validation and contributions to the virtual pinball community.
 

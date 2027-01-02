@@ -74,7 +74,7 @@ class CLITests(unittest.TestCase):
     def run_cli(self,*args):
         return subprocess.run([sys.executable,str(Path(p.__file__)),*map(str,args)],capture_output=True)
     def test_version_and_list(self):
-        self.assertEqual(self.run_cli('-v').stdout.strip(),b'PinRead 0.6.5')
+        self.assertEqual(self.run_cli('-v').stdout.strip(),b'PinRead 0.6.6')
         self.assertIn(b'got_137h',self.run_cli('-lr').stdout.splitlines())
     def test_bare_name_and_extension(self):
         with tempfile.TemporaryDirectory() as tmp:
